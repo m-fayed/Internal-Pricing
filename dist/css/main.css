@@ -1,0 +1,12 @@
+/* ==========================================================================
+   main.css
+   Single entry point for all styles.
+   ========================================================================== */
+
+/* Base */
+@import url('./base/reset.css');
+@import url('./base/variables.css');
+@import url('./base/typography.css');
+
+/* Pages */
+@import url('./pages/dashboard.css');

@@ -1,0 +1,81 @@
+/* ==========================================================================
+   variables.css
+   Design tokens for the entire application (public site + admin dashboard).
+   Every component should reference these variables — never hardcode raw
+   color/spacing values inside component CSS files.
+   ========================================================================== */
+
+:root {
+  /* ---- Brand / Semantic Colors ---- */
+   --color-primary: #0f766e;
+   --color-primary-dark: #115e59;
+   --color-primary-light: #ccfbf1;
+
+   --color-secondary: #f59e0b;
+
+  --color-success: #16a34a;
+  --color-danger: #dc2626;
+  --color-warning: #d97706;
+  --color-info: #0284c7;
+
+   --color-bg: #f4f7fb;
+   --color-bg-alt: #edf2f7;
+   --color-surface: #ffffff;
+   --color-border: #dbe4ee;
+
+   --color-text: #0f172a;
+   --color-text-muted: #64748b;
+  --color-text-inverse: #ffffff;
+
+  /* ---- Typography ---- */
+  --font-family-base: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-md: 1.125rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+  --font-size-3xl: 2.5rem;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+
+  /* ---- Spacing scale (4px base unit) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+  --space-10: 4rem;
+
+  /* ---- Radius / Shadow ---- */
+   --radius-sm: 6px;
+   --radius-md: 12px;
+   --radius-lg: 20px;
+  --radius-full: 9999px;
+
+   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+   --shadow-md: 0 8px 20px rgba(15, 23, 42, 0.08);
+   --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.14);
+
+  /* ---- Layout ---- */
+  --container-max-width: 1200px;
+  --header-height: 64px;
+  --sidebar-width: 240px;
+
+  /* ---- Transitions ---- */
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+
+  /* ---- Breakpoints (referenced in comments; CSS vars can't be used
+         inside @media queries directly, kept here for documentation) ----
+     --bp-sm: 480px;
+     --bp-md: 768px;
+     --bp-lg: 1024px;
+     --bp-xl: 1280px;
+  */
+}

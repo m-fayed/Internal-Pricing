@@ -1,0 +1,28 @@
+# Dependencies (if a build tool is ever added)
+node_modules/
+
+# Environment / secrets
+.env
+.env.local
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Python
+.venv/
+__pycache__/
+*.pyc
