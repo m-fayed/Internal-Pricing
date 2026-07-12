@@ -7,6 +7,7 @@
 
 export const COLLECTIONS = {
   PRODUCTS: 'products',
+  USERS: 'users',
 };
 
 export const ROUTES = {

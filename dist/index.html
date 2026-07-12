@@ -6,125 +6,138 @@
   <title>Internal Pricing & Comparison Tool</title>
   <link rel="stylesheet" href="/css/main.css" />
 </head>
-<body>
-  <section id="authGate" class="auth-gate">
-    <div class="auth-panel">
-      <h1>Engineer Sign In</h1>
-      <p class="auth-subtitle">Internal access only. Sign in to manage and compare supplier prices.</p>
+<body class="app-loading">
+  <div id="appLoader" class="app-loader" role="status" aria-live="polite">
+    <div class="app-loader__spinner" aria-hidden="true"></div>
+    <p>Preparing your workspace…</p>
+  </div>
 
-      <form id="loginForm" class="auth-form">
-        <label>
-          Email
-          <input id="loginEmail" type="email" autocomplete="username" required />
-        </label>
+  <div id="appShell" class="app-shell">
+    <section id="authGate" class="auth-gate">
+      <div class="auth-panel">
+        <h1>Engineer Sign In</h1>
+        <p class="auth-subtitle">Internal access only. Sign in to manage and compare supplier prices.</p>
 
-        <label>
-          Password
-          <input id="loginPassword" type="password" autocomplete="current-password" required />
-        </label>
-
-        <button class="primary" type="submit">Sign In</button>
-        <p id="loginStatus" class="status" role="status"></p>
-      </form>
-    </div>
-  </section>
-
-  <main id="dashboard" class="dashboard is-hidden" hidden>
-    <header class="dashboard-header">
-      <div>
-        <p class="eyebrow">Electrical Engineering</p>
-        <h1>Internal Pricing & Comparison Tool</h1>
-        <p class="dashboard-subtitle">Track technical specs and compare supplier quotes in one place.</p>
-      </div>
-
-      <div class="header-actions">
-        <span id="userEmail" class="user-email"></span>
-        <button id="signOutButton" class="secondary" type="button">Sign Out</button>
-      </div>
-    </header>
-
-    <div class="dashboard-grid">
-      <section class="panel" id="sectionA" aria-labelledby="sectionATitle">
-        <h2 id="sectionATitle" class="section-title">Add / Update Price</h2>
-        <p class="section-subtitle">Save a supplier quote for a product. Existing companies are updated automatically.</p>
-
-        <form id="priceForm" class="price-form">
+        <form id="loginForm" class="auth-form">
           <label>
-            Product Name
-            <input id="productName" type="text" placeholder="Example: MCCB 100A" required />
+            Email
+            <input id="loginEmail" type="email" autocomplete="username" required />
           </label>
 
           <label>
-            Technical Description
-            <textarea id="productDescription" rows="4" placeholder="Example: 3-pole molded case circuit breaker, 100A, 25kA breaking capacity" required></textarea>
+            Password
+            <input id="loginPassword" type="password" autocomplete="current-password" required />
           </label>
 
-          <div class="form-row">
-            <label>
-              Company Name
-              <input id="companyName" type="text" placeholder="Example: Schneider Electric" required />
-            </label>
-
-            <label>
-              Price (EGP)
-              <input id="productPrice" type="number" min="0" step="0.01" placeholder="Example: 1250.00" required />
-            </label>
-          </div>
-
-          <div class="actions">
-            <button id="savePriceButton" class="primary" type="submit">Save / Update Price</button>
-            <p id="formStatus" class="status" role="status"></p>
-          </div>
+          <button class="primary" type="submit">Sign In</button>
+          <p id="loginStatus" class="status" role="status"></p>
+          <p class="auth-footer">
+            New here?
+            <a class="auth-link" href="/register.html">Create an account</a>
+          </p>
         </form>
-      </section>
+      </div>
+    </section>
 
-      <section class="panel" id="sectionB" aria-labelledby="sectionBTitle">
-        <h2 id="sectionBTitle" class="section-title">Live Search</h2>
-        <p class="section-subtitle">Filter products by name or technical description in real time.</p>
+    <main id="dashboard" class="dashboard is-hidden" hidden>
+      <header class="dashboard-header">
+        <div>
+          <p class="eyebrow">Electrical Engineering</p>
+          <h1>Internal Pricing & Comparison Tool</h1>
+          <p class="dashboard-subtitle">Track technical specs and compare supplier quotes in one place.</p>
+        </div>
 
-        <label class="search-label">
-          Search products
-          <input
-            id="searchInput"
-            type="search"
-            placeholder="Search by product name or technical description..."
-            autocomplete="off"
-          />
-        </label>
+        <div class="header-actions">
+          <span id="userEmail" class="user-email"></span>
+          <button id="signOutButton" class="secondary" type="button">Sign Out</button>
+        </div>
+      </header>
 
-        <p id="searchMeta" class="search-meta">Showing all products.</p>
-      </section>
+      <div class="dashboard-grid">
+        <section class="panel" id="sectionA" aria-labelledby="sectionATitle">
+          <h2 id="sectionATitle" class="section-title">Add / Update Price</h2>
+          <p class="section-subtitle">Save a supplier quote for a product. Existing companies are updated automatically.</p>
 
-      <section class="panel panel-wide" id="sectionC" aria-labelledby="sectionCTitle">
-        <div class="section-heading">
-          <div>
-            <h2 id="sectionCTitle" class="section-title">Price Comparison</h2>
-            <p class="section-subtitle">Compare supplier quotes side by side for the selected search results.</p>
+          <form id="priceForm" class="price-form">
+            <label>
+              Product Name
+              <input id="productName" type="text" placeholder="Example: MCCB 100A" required />
+            </label>
+
+            <label>
+              Technical Description
+              <textarea id="productDescription" rows="4" placeholder="Example: 3-pole molded case circuit breaker, 100A, 25kA breaking capacity" required></textarea>
+            </label>
+
+            <div class="form-row">
+              <label>
+                Company Name
+                <input id="companyName" type="text" placeholder="Example: Schneider Electric" required />
+              </label>
+
+              <label>
+                Price (EGP)
+                <input id="productPrice" type="number" min="0" step="0.01" placeholder="Example: 1250.00" required />
+              </label>
+            </div>
+
+            <div class="actions">
+              <button id="savePriceButton" class="primary" type="submit">Save / Update Price</button>
+              <p id="formStatus" class="status" role="status"></p>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel" id="sectionB" aria-labelledby="sectionBTitle">
+          <div class="section-heading">
+            <div>
+              <h2 id="sectionBTitle" class="section-title">Live Search</h2>
+              <p class="section-subtitle">Switch between filtered comparison results and the complete product catalog.</p>
+            </div>
+
+            <div class="tab-group" role="tablist" aria-label="Catalog views">
+              <button id="searchTabButton" class="tab-button is-active" type="button" data-tab="search">Search & Comparison</button>
+              <a class="tab-button tab-link" href="/products.html">All Products</a>
+            </div>
           </div>
-        </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Company Name</th>
-                <th>Product Name</th>
-                <th>Technical Description</th>
-                <th>Price (EGP)</th>
-                <th>Last Updated</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="comparisonTableBody">
-              <tr>
-                <td colspan="6" class="empty-state">Loading products...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  </main>
+          <div id="searchTabPanel" class="tab-panel">
+            <label class="search-label">
+              Search products
+              <input
+                id="searchInput"
+                type="search"
+                placeholder="Search by product name or technical description..."
+                autocomplete="off"
+              />
+            </label>
+
+            <p id="searchMeta" class="search-meta">Use the search box to filter the comparison table.</p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Company Name</th>
+                    <th>Product Name</th>
+                    <th>Technical Description</th>
+                    <th>Price (EGP)</th>
+                    <th>Last Updated</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="comparisonTableBody">
+                  <tr>
+                    <td colspan="6" class="empty-state">No search results yet.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
 
   <script type="module" src="/js/pages/dashboard.page.js"></script>
 </body>

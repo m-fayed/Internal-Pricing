@@ -2,22 +2,26 @@
  * dashboard.page.js
  * -----------------------------------------------------------------------
  * Single-page internal pricing & comparison dashboard.
- * Orchestrates auth, form submission, live search, and comparison table.
+ * Orchestrates auth, form submission, live search, tab switching, and inline editing.
  * -----------------------------------------------------------------------
  */
 
 import { APP_CONFIG } from '../config/app.config.js';
+import { auth } from '../firebase/firebase-app.js';
 import { signIn, signOutUser, watchAuthState } from '../firebase/auth.service.js';
 import {
   deleteQuoteFromProduct,
   getAllProducts,
   saveOrUpdateProductPrice,
   searchProductsByDescription,
+  updateQuotePrice,
 } from '../firebase/products.repository.js';
 import { formatFirestoreDate } from '../utils/date-formatter.js';
 
 const authGate = document.getElementById('authGate');
 const dashboard = document.getElementById('dashboard');
+const appShell = document.getElementById('appShell');
+const appLoader = document.getElementById('appLoader');
 const loginForm = document.getElementById('loginForm');
 const loginEmail = document.getElementById('loginEmail');
 const loginPassword = document.getElementById('loginPassword');
@@ -36,6 +40,8 @@ const formStatus = document.getElementById('formStatus');
 const searchInput = document.getElementById('searchInput');
 const searchMeta = document.getElementById('searchMeta');
 const comparisonTableBody = document.getElementById('comparisonTableBody');
+const searchTabButton = document.getElementById('searchTabButton');
+const searchTabPanel = document.getElementById('searchTabPanel');
 
 const EGP_FORMATTER = new Intl.NumberFormat(APP_CONFIG.currency.locale, {
   style: 'currency',
@@ -45,6 +51,30 @@ const EGP_FORMATTER = new Intl.NumberFormat(APP_CONFIG.currency.locale, {
 
 let searchDebounceId = null;
 let isSaving = false;
+let activeTab = 'search';
+const SESSION_STORAGE_KEY = 'internal-pricing:user';
+
+function readPersistedSession() {
+  try {
+    const storedValue = window.localStorage.getItem(SESSION_STORAGE_KEY);
+    return storedValue ? JSON.parse(storedValue) : null;
+  } catch (error) {
+    console.warn('[dashboard] Failed to read persisted session:', error);
+    return null;
+  }
+}
+
+function persistSession(user) {
+  if (!user) {
+    window.localStorage.removeItem(SESSION_STORAGE_KEY);
+    return;
+  }
+
+  window.localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+    uid: user.uid || '',
+    email: user.email || '',
+  }));
+}
 
 /**
  * @param {HTMLElement} element
@@ -75,6 +105,7 @@ function flattenProductsToRows(products) {
         price: Number(quote.price) || 0,
         updatedAt: quote.updatedAt ? quote.updatedAt : new Date(),
         quote,
+        product,
       });
     });
   });
@@ -83,21 +114,112 @@ function flattenProductsToRows(products) {
 }
 
 /**
- * @param {Array<import('../shared/types.js').ComparisonRow>} rows
+ * @param {HTMLElement} tableBody
+ * @param {string} message
  */
-function renderComparisonTable(rows) {
-  comparisonTableBody.innerHTML = '';
+function renderEmptyState(tableBody, message) {
+  tableBody.innerHTML = '';
+  const emptyRow = document.createElement('tr');
+  const emptyCell = document.createElement('td');
+  emptyCell.colSpan = 6;
+  emptyCell.className = 'empty-state';
+  emptyCell.textContent = message;
+  emptyRow.appendChild(emptyCell);
+  tableBody.appendChild(emptyRow);
+}
+
+/**
+ * @param {HTMLElement} priceCell
+ * @param {import('../shared/types.js').ComparisonRow} row
+ */
+function renderPriceView(priceCell, row) {
+  priceCell.classList.remove('price-cell--editing');
+  priceCell.innerHTML = '';
+
+  const priceValue = document.createElement('span');
+  priceValue.className = 'price-value';
+  priceValue.textContent = EGP_FORMATTER.format(row.price);
+
+  priceCell.appendChild(priceValue);
+}
+
+/**
+ * @param {HTMLElement} priceCell
+ * @param {import('../shared/types.js').ComparisonRow} row
+ */
+function startInlineEdit(priceCell, row) {
+  if (priceCell.querySelector('.price-edit-input')) {
+    return;
+  }
+
+  priceCell.classList.add('price-cell--editing');
+  priceCell.innerHTML = '';
+
+  const priceInput = document.createElement('input');
+  priceInput.type = 'number';
+  priceInput.min = '0';
+  priceInput.step = '0.01';
+  priceInput.className = 'price-edit-input';
+  priceInput.value = String(row.price);
+
+  const actionGroup = document.createElement('div');
+  actionGroup.className = 'edit-action-group';
+
+  const saveButton = document.createElement('button');
+  saveButton.type = 'button';
+  saveButton.className = 'btn-save-inline';
+  saveButton.textContent = 'Save';
+  saveButton.addEventListener('click', async () => {
+    const nextPrice = Number(priceInput.value);
+
+    if (Number.isNaN(nextPrice) || nextPrice < 0) {
+      setStatus(formStatus, 'Please enter a valid price.', 'error');
+      return;
+    }
+
+    try {
+      setStatus(formStatus, 'Updating price...', 'loading');
+      await updateQuotePrice(row.productName, row.description, row.companyName, nextPrice);
+      await refreshProducts();
+      setStatus(formStatus, 'Price updated successfully.', 'success');
+    } catch (error) {
+      console.error('[dashboard] Failed to update price:', error);
+      setStatus(formStatus, error.message || 'Failed to update price.', 'error');
+      renderPriceView(priceCell, row);
+    }
+  });
+
+  const cancelButton = document.createElement('button');
+  cancelButton.type = 'button';
+  cancelButton.className = 'btn-cancel-inline';
+  cancelButton.textContent = 'Cancel';
+  cancelButton.addEventListener('click', () => {
+    renderPriceView(priceCell, row);
+  });
+
+  actionGroup.appendChild(saveButton);
+  actionGroup.appendChild(cancelButton);
+  priceCell.appendChild(priceInput);
+  priceCell.appendChild(actionGroup);
+  priceInput.focus();
+  priceInput.select();
+}
+
+/**
+ * @param {HTMLElement} tableBody
+ * @param {Array<import('../shared/types.js').ComparisonRow>} rows
+ * @param {{allowEdit?: boolean}} [options]
+ */
+function renderRows(tableBody, rows) {
+  tableBody.innerHTML = '';
 
   if (!rows.length) {
-    const emptyRow = document.createElement('tr');
-    const emptyCell = document.createElement('td');
-    emptyCell.colSpan = 6;
-    emptyCell.className = 'empty-state';
-    emptyCell.textContent = searchInput.value.trim()
-      ? 'No matching products or quotes found.'
-      : 'No products saved yet. Add the first supplier price above.';
-    emptyRow.appendChild(emptyCell);
-    comparisonTableBody.appendChild(emptyRow);
+    const message = activeTab === 'all'
+      ? 'No products are currently stored.'
+      : (searchInput.value.trim()
+        ? 'No matching products or quotes found.'
+        : 'No search results yet.');
+    renderEmptyState(tableBody, message);
     return;
   }
 
@@ -120,7 +242,7 @@ function renderComparisonTable(rows) {
     const priceCell = document.createElement('td');
     priceCell.dataset.label = 'Price (EGP)';
     priceCell.className = 'price-cell';
-    priceCell.textContent = EGP_FORMATTER.format(row.price);
+    renderPriceView(priceCell, row);
 
     const updatedCell = document.createElement('td');
     updatedCell.dataset.label = 'Last Updated';
@@ -139,9 +261,8 @@ function renderComparisonTable(rows) {
         return;
       }
 
-      // ⚠️ السطر الجديد اللي هيظهر الديلوج التأكيدي
       if (!confirm('هل أنت متأكد من حذف سعر هذه الشركة؟')) {
-        return; // لو داس Cancel هيخرج برة الدالة ومفيش حاجة هتمسح
+        return;
       }
 
       deleteButton.disabled = true;
@@ -167,7 +288,7 @@ function renderComparisonTable(rows) {
     tableRow.appendChild(priceCell);
     tableRow.appendChild(updatedCell);
     tableRow.appendChild(actionsCell);
-    comparisonTableBody.appendChild(tableRow);
+    tableBody.appendChild(tableRow);
   });
 }
 
@@ -178,7 +299,7 @@ function updateSearchMeta(products) {
   const query = searchInput.value.trim();
 
   if (!query) {
-    searchMeta.textContent = `Showing all products (${products.length}).`;
+    searchMeta.textContent = 'Use the search box to filter the comparison table.';
     return;
   }
 
@@ -188,18 +309,22 @@ function updateSearchMeta(products) {
 /**
  * @param {Array<import('../shared/types.js').Product>} products
  */
-function renderProducts(products) {
-  updateSearchMeta(products);
-  renderComparisonTable(flattenProductsToRows(products));
+function renderComparisonTable(products) {
+  const rows = flattenProductsToRows(products);
+  renderRows(comparisonTableBody, rows);
+  updateSearchMeta(rows);
 }
 
 async function refreshProducts() {
   const query = searchInput.value.trim();
-  const products = query
-    ? await searchProductsByDescription(query)
-    : await getAllProducts();
 
-  renderProducts(products);
+  if (!query) {
+    renderComparisonTable([]);
+    return [];
+  }
+
+  const products = await searchProductsByDescription(query);
+  renderComparisonTable(products);
   return products;
 }
 
@@ -207,6 +332,13 @@ function setSavingState(isLoading) {
   isSaving = isLoading;
   savePriceButton.disabled = isLoading;
   savePriceButton.textContent = isLoading ? 'Saving...' : 'Save / Update Price';
+}
+
+function finishInitialRender() {
+  appLoader.classList.add('is-hidden');
+  appShell.classList.add('is-visible');
+  document.body.classList.remove('app-loading');
+  document.body.classList.add('app-ready');
 }
 
 /**
@@ -222,6 +354,8 @@ function setViewState(isAuthenticated, user = null) {
   if (isAuthenticated && user) {
     userEmail.textContent = user.email || 'Signed in';
   }
+
+  finishInitialRender();
 }
 
 /**
@@ -229,18 +363,36 @@ function setViewState(isAuthenticated, user = null) {
  */
 function handleAuthenticatedUser(user) {
   if (!user) {
+    const persistedSession = readPersistedSession();
+    if (persistedSession) {
+      persistSession(persistedSession);
+      setViewState(true, { email: persistedSession.email, uid: persistedSession.uid });
+      return;
+    }
+
     setViewState(false);
     setStatus(loginStatus, '');
     setStatus(formStatus, '');
     return;
   }
 
+  persistSession(user);
   setViewState(true, user);
   refreshProducts().catch((error) => {
     console.error('[dashboard] Failed to load products:', error);
     setStatus(formStatus, 'Failed to load products.', 'error');
-    renderComparisonTable([]);
   });
+}
+
+const persistedSession = readPersistedSession();
+if (auth.currentUser) {
+  handleAuthenticatedUser(auth.currentUser);
+} else if (persistedSession) {
+  handleAuthenticatedUser({ email: persistedSession.email, uid: persistedSession.uid });
+} else {
+  setViewState(false);
+  setStatus(loginStatus, '');
+  setStatus(formStatus, '');
 }
 
 watchAuthState((user) => {
@@ -265,6 +417,8 @@ loginForm.addEventListener('submit', async (event) => {
 signOutButton.addEventListener('click', async () => {
   try {
     await signOutUser();
+    persistSession(null);
+    window.location.href = '/index.html';
   } catch (error) {
     console.error('[dashboard] Sign out failed:', error);
     setStatus(formStatus, 'Failed to sign out.', 'error');
@@ -309,9 +463,29 @@ searchInput.addEventListener('input', () => {
   window.clearTimeout(searchDebounceId);
 
   searchDebounceId = window.setTimeout(() => {
+    if (activeTab !== 'search') {
+      return;
+    }
+
     refreshProducts().catch((error) => {
       console.error('[dashboard] Search failed:', error);
       setStatus(formStatus, 'Search failed. Please try again.', 'error');
     });
   }, 250);
 });
+
+searchTabButton.addEventListener('click', () => {
+  activeTab = 'search';
+  searchTabButton.classList.add('is-active');
+  searchTabPanel.classList.remove('is-hidden');
+  searchTabPanel.hidden = false;
+});
+
+function setActiveTab(tabName) {
+  activeTab = tabName;
+  searchTabButton.classList.toggle('is-active', tabName === 'search');
+  searchTabPanel.classList.toggle('is-hidden', tabName !== 'search');
+  searchTabPanel.hidden = tabName !== 'search';
+}
+
+setActiveTab(activeTab);

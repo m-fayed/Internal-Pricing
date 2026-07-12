@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In | Internal Pricing</title>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+  <section class="auth-gate">
+    <div class="auth-panel auth-panel--wide">
+      <div class="auth-header">
+        <p class="eyebrow">Internal Access</p>
+        <h1>Sign in to your workspace</h1>
+        <p class="auth-subtitle">Access the internal pricing dashboard with your email and password.</p>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <label>
+          Email Address
+          <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="name@company.com" required />
+        </label>
+
+        <label>
+          Password
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required />
+        </label>
+
+        <button id="loginButton" class="primary" type="submit">
+          <span class="button-label">Sign In <span id="loginSpinner" class="button-spinner" aria-hidden="true"></span></span>
+        </button>
+
+        <p id="loginStatus" class="status" role="status"></p>
+
+        <p class="auth-footer">
+          New here?
+          <a class="auth-link" href="/register.html">Create an account</a>
+        </p>
+      </form>
+    </div>
+  </section>
+
+  <script type="module" src="/js/pages/login.page.js"></script>
+</body>
+</html>

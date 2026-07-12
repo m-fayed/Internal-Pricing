@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>All Products | Internal Pricing</title>
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+  <main id="productsPage" class="dashboard products-page">
+    <header class="dashboard-header products-header">
+      <div>
+        <p class="eyebrow">Electrical Engineering</p>
+        <h1>All Products</h1>
+        <p class="dashboard-subtitle">Review the complete product catalog and update supplier prices inline.</p>
+      </div>
+
+      <div class="header-actions">
+        <span id="userEmail" class="user-email"></span>
+        <a class="primary button-link" href="/index.html"><span aria-hidden="true">←</span> Back to Dashboard</a>
+        <button id="signOutButton" class="secondary" type="button">Sign Out</button>
+      </div>
+    </header>
+
+    <section class="panel panel-wide">
+      <div class="section-heading">
+        <div>
+          <h2 class="section-title">Product Catalog</h2>
+          <p class="section-subtitle">All products currently stored in Firestore.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Company Name</th>
+              <th>Product Name</th>
+              <th>Technical Description</th>
+              <th>Price (EGP)</th>
+              <th>Last Updated</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="productsTableBody">
+            <tr>
+              <td colspan="6" class="empty-state">Loading products...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/js/pages/products.page.js"></script>
+</body>
+</html>

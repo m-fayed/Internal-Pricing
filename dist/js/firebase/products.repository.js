@@ -182,3 +182,59 @@ export async function deleteQuoteFromProduct(productName, description, quoteToDe
     updatedAt: serverTimestamp(),
   });
 }
+
+/**
+ * Updates a single company's price for a specific product.
+ *
+ * @param {string} productName
+ * @param {string} description
+ * @param {string} companyName
+ * @param {number} newPrice
+ * @returns {Promise<void>}
+ */
+export async function updateQuotePrice(productName, description, companyName, newPrice) {
+  const trimmedName = productName.trim();
+  const trimmedDescription = description.trim();
+  const trimmedCompany = companyName.trim();
+  const numericPrice = Number(newPrice);
+
+  if (!trimmedName || !trimmedDescription || !trimmedCompany || Number.isNaN(numericPrice)) {
+    throw new Error('Product name, description, company name, and price are required.');
+  }
+
+  const products = await getCollection(COLLECTIONS.PRODUCTS);
+  const existingProduct = products.find((product) => {
+    const currentName = normalizeText(product.name);
+    const currentDescription = normalizeText(product.description);
+    return currentName === normalizeText(trimmedName) || currentDescription === normalizeText(trimmedDescription);
+  });
+
+  if (!existingProduct) {
+    throw new Error('Product not found.');
+  }
+
+  const quotes = Array.isArray(existingProduct.quotes) ? existingProduct.quotes : [];
+  const nextQuotes = quotes.map((quote) => {
+    const matchesCompany = normalizeText(quote.companyName) === normalizeText(trimmedCompany);
+    if (!matchesCompany) {
+      return quote;
+    }
+
+    return {
+      ...quote,
+      price: numericPrice,
+      updatedAt: new Date(),
+    };
+  });
+
+  const hasMatchingQuote = nextQuotes.some((quote) => normalizeText(quote.companyName) === normalizeText(trimmedCompany));
+
+  if (!hasMatchingQuote) {
+    throw new Error('Quote not found on this product.');
+  }
+
+  await updateDocument(COLLECTIONS.PRODUCTS, existingProduct.id, {
+    quotes: nextQuotes,
+    updatedAt: new Date(),
+  });
+}
