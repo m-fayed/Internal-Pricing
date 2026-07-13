@@ -2,9 +2,13 @@
  * date-formatter.js
  * -----------------------------------------------------------------------
  * Converts Firestore Timestamps, ISO strings, and Date objects into a
- * readable Egyptian local date string: DD/MM/YYYY - HH:MM
+ * readable Egyptian local date string: DD/MM/YYYY - HH:MM (en-GB, Latin digits)
  * -----------------------------------------------------------------------
  */
+
+const DISPLAY_LOCALE = 'en-GB';
+const DISPLAY_TIME_ZONE = 'Africa/Cairo';
+const DISPLAY_NUMBERING = 'latn';
 
 /**
  * @param {import('firebase/firestore').Timestamp|string|Date|number|null|undefined} value
@@ -43,18 +47,21 @@ export function formatFirestoreDate(value) {
     return '—';
   }
 
-  const formatter = new Intl.DateTimeFormat('ar-EG', {
-    timeZone: 'Africa/Cairo',
+  const datePart = date.toLocaleDateString(DISPLAY_LOCALE, {
+    timeZone: DISPLAY_TIME_ZONE,
+    numberingSystem: DISPLAY_NUMBERING,
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
+  });
+
+  const timePart = date.toLocaleTimeString(DISPLAY_LOCALE, {
+    timeZone: DISPLAY_TIME_ZONE,
+    numberingSystem: DISPLAY_NUMBERING,
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
   });
 
-  const parts = formatter.formatToParts(date);
-  const lookup = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-
-  return `${lookup.day}/${lookup.month}/${lookup.year} - ${lookup.hour}:${lookup.minute}`;
+  return `${datePart} - ${timePart}`;
 }

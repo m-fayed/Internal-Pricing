@@ -6,17 +6,16 @@
  * -----------------------------------------------------------------------
  */
 
-import { APP_CONFIG } from '../config/app.config.js';
 import { auth } from '../firebase/firebase-app.js';
 import { signIn, signOutUser, watchAuthState } from '../firebase/auth.service.js';
 import {
   deleteQuoteFromProduct,
-  getAllProducts,
   saveOrUpdateProductPrice,
   searchProductsByDescription,
   updateQuotePrice,
 } from '../firebase/products.repository.js';
 import { formatFirestoreDate } from '../utils/date-formatter.js';
+import { createCurrencySelect, formatPrice, normalizeCurrency } from '../utils/currency-formatter.js';
 
 const authGate = document.getElementById('authGate');
 const dashboard = document.getElementById('dashboard');
@@ -34,6 +33,7 @@ const productNameInput = document.getElementById('productName');
 const productDescriptionInput = document.getElementById('productDescription');
 const companyNameInput = document.getElementById('companyName');
 const productPriceInput = document.getElementById('productPrice');
+const productCurrencySelect = document.getElementById('productCurrency');
 const savePriceButton = document.getElementById('savePriceButton');
 const formStatus = document.getElementById('formStatus');
 
@@ -42,12 +42,6 @@ const searchMeta = document.getElementById('searchMeta');
 const comparisonTableBody = document.getElementById('comparisonTableBody');
 const searchTabButton = document.getElementById('searchTabButton');
 const searchTabPanel = document.getElementById('searchTabPanel');
-
-const EGP_FORMATTER = new Intl.NumberFormat(APP_CONFIG.currency.locale, {
-  style: 'currency',
-  currency: APP_CONFIG.currency.code,
-  maximumFractionDigits: 2,
-});
 
 let searchDebounceId = null;
 let isSaving = false;
@@ -103,6 +97,7 @@ function flattenProductsToRows(products) {
         productName: product.name || '—',
         description: product.description || '—',
         price: Number(quote.price) || 0,
+        currency: normalizeCurrency(quote.currency),
         updatedAt: quote.updatedAt ? quote.updatedAt : new Date(),
         quote,
         product,
@@ -138,7 +133,7 @@ function renderPriceView(priceCell, row) {
 
   const priceValue = document.createElement('span');
   priceValue.className = 'price-value';
-  priceValue.textContent = EGP_FORMATTER.format(row.price);
+  priceValue.textContent = formatPrice(row.price, row.currency);
 
   priceCell.appendChild(priceValue);
 }
@@ -162,6 +157,13 @@ function startInlineEdit(priceCell, row) {
   priceInput.className = 'price-edit-input';
   priceInput.value = String(row.price);
 
+  const currencySelect = createCurrencySelect(row.currency, 'currency-select currency-select--inline');
+
+  const editFields = document.createElement('div');
+  editFields.className = 'price-edit-row';
+  editFields.appendChild(priceInput);
+  editFields.appendChild(currencySelect);
+
   const actionGroup = document.createElement('div');
   actionGroup.className = 'edit-action-group';
 
@@ -179,7 +181,13 @@ function startInlineEdit(priceCell, row) {
 
     try {
       setStatus(formStatus, 'Updating price...', 'loading');
-      await updateQuotePrice(row.productName, row.description, row.companyName, nextPrice);
+      await updateQuotePrice(
+        row.productName,
+        row.description,
+        row.companyName,
+        nextPrice,
+        currencySelect.value,
+      );
       await refreshProducts();
       setStatus(formStatus, 'Price updated successfully.', 'success');
     } catch (error) {
@@ -199,7 +207,7 @@ function startInlineEdit(priceCell, row) {
 
   actionGroup.appendChild(saveButton);
   actionGroup.appendChild(cancelButton);
-  priceCell.appendChild(priceInput);
+  priceCell.appendChild(editFields);
   priceCell.appendChild(actionGroup);
   priceInput.focus();
   priceInput.select();
@@ -240,7 +248,7 @@ function renderRows(tableBody, rows) {
     descriptionCell.textContent = row.description;
 
     const priceCell = document.createElement('td');
-    priceCell.dataset.label = 'Price (EGP)';
+    priceCell.dataset.label = 'Price';
     priceCell.className = 'price-cell';
     renderPriceView(priceCell, row);
 
@@ -436,6 +444,7 @@ priceForm.addEventListener('submit', async (event) => {
   const description = productDescriptionInput.value.trim();
   const companyName = companyNameInput.value.trim();
   const price = Number(productPriceInput.value);
+  const currency = productCurrencySelect.value;
 
   if (!productName || !description || !companyName || Number.isNaN(price)) {
     setStatus(formStatus, 'Please complete all fields with a valid price.', 'error');
@@ -446,7 +455,7 @@ priceForm.addEventListener('submit', async (event) => {
     setSavingState(true);
     setStatus(formStatus, 'Saving price...', 'loading');
 
-    await saveOrUpdateProductPrice(productName, description, companyName, price);
+    await saveOrUpdateProductPrice(productName, description, companyName, price, currency);
     await refreshProducts();
 
     setStatus(formStatus, 'Price saved successfully.', 'success');

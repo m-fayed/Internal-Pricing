@@ -16,6 +16,7 @@ import {
   updateDocument,
 } from './firestore.service.js';
 import { COLLECTIONS } from '../shared/constants.js';
+import { normalizeCurrency } from '../utils/currency-formatter.js';
 
 /**
  * @param {string} value
@@ -29,9 +30,10 @@ function normalizeText(value) {
  * @param {Array<import('../shared/types.js').ProductQuote>} quotes
  * @param {string} companyName
  * @param {number} price
+ * @param {string} currency
  * @returns {Array<import('../shared/types.js').ProductQuote>}
  */
-function upsertQuote(quotes, companyName, price) {
+function upsertQuote(quotes, companyName, price, currency) {
   const nextQuotes = Array.isArray(quotes) ? [...quotes] : [];
   const normalizedCompany = normalizeText(companyName);
   const existingIndex = nextQuotes.findIndex(
@@ -41,6 +43,7 @@ function upsertQuote(quotes, companyName, price) {
   const quoteEntry = {
     companyName: companyName.trim(),
     price: Number(price),
+    currency: normalizeCurrency(currency),
     updatedAt: new Date(),
   };
 
@@ -61,13 +64,15 @@ function upsertQuote(quotes, companyName, price) {
  * @param {string} description
  * @param {string} companyName
  * @param {number} price
+ * @param {string} [currency]
  * @returns {Promise<string>} Firestore document id
  */
-export async function saveOrUpdateProductPrice(productName, description, companyName, price) {
+export async function saveOrUpdateProductPrice(productName, description, companyName, price, currency) {
   const trimmedName = productName.trim();
   const trimmedDescription = description.trim();
   const trimmedCompany = companyName.trim();
   const numericPrice = Number(price);
+  const normalizedCurrency = normalizeCurrency(currency);
 
   if (!trimmedName || !trimmedDescription || !trimmedCompany || Number.isNaN(numericPrice)) {
     throw new Error('Product name, description, company name, and price are required.');
@@ -84,7 +89,7 @@ export async function saveOrUpdateProductPrice(productName, description, company
   });
 
   if (existingProduct) {
-    const quotes = upsertQuote(existingProduct.quotes, trimmedCompany, numericPrice);
+    const quotes = upsertQuote(existingProduct.quotes, trimmedCompany, numericPrice, normalizedCurrency);
 
     await updateDocument(COLLECTIONS.PRODUCTS, existingProduct.id, {
       name: trimmedName,
@@ -99,7 +104,7 @@ export async function saveOrUpdateProductPrice(productName, description, company
   return addDocument(COLLECTIONS.PRODUCTS, {
     name: trimmedName,
     description: trimmedDescription,
-    quotes: upsertQuote([], trimmedCompany, numericPrice),
+    quotes: upsertQuote([], trimmedCompany, numericPrice, normalizedCurrency),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -190,9 +195,10 @@ export async function deleteQuoteFromProduct(productName, description, quoteToDe
  * @param {string} description
  * @param {string} companyName
  * @param {number} newPrice
+ * @param {string} [currency]
  * @returns {Promise<void>}
  */
-export async function updateQuotePrice(productName, description, companyName, newPrice) {
+export async function updateQuotePrice(productName, description, companyName, newPrice, currency) {
   const trimmedName = productName.trim();
   const trimmedDescription = description.trim();
   const trimmedCompany = companyName.trim();
@@ -223,6 +229,7 @@ export async function updateQuotePrice(productName, description, companyName, ne
     return {
       ...quote,
       price: numericPrice,
+      currency: normalizeCurrency(currency ?? quote.currency),
       updatedAt: new Date(),
     };
   });

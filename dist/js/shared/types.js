@@ -9,6 +9,7 @@
  * @typedef {Object} ProductQuote
  * @property {string} companyName
  * @property {number} price
+ * @property {'EGP'|'USD'|'SAR'=} currency
  * @property {import('firebase/firestore').Timestamp|string|Date} updatedAt
  */
 
@@ -28,6 +29,7 @@
  * @property {string} productName
  * @property {string} description
  * @property {number} price
+ * @property {'EGP'|'USD'|'SAR'} currency
  * @property {import('firebase/firestore').Timestamp|string|Date} updatedAt
  * @property {ProductQuote} quote
  */

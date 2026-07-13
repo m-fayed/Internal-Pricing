@@ -76,8 +76,15 @@
               </label>
 
               <label>
-                Price (EGP)
-                <input id="productPrice" type="number" min="0" step="0.01" placeholder="Example: 1250.00" required />
+                Price
+                <div class="price-currency-row">
+                  <input id="productPrice" type="number" min="0" step="0.01" placeholder="Example: 1250.00" required />
+                  <select id="productCurrency" aria-label="Currency">
+                    <option value="EGP" selected>Egyptian Pound (EGP)</option>
+                    <option value="USD">US Dollar (USD)</option>
+                    <option value="SAR">Saudi Riyal (SAR)</option>
+                  </select>
+                </div>
               </label>
             </div>
 
@@ -121,7 +128,7 @@
                     <th>Company Name</th>
                     <th>Product Name</th>
                     <th>Technical Description</th>
-                    <th>Price (EGP)</th>
+                    <th>Price</th>
                     <th>Last Updated</th>
                     <th>Actions</th>
                   </tr>
