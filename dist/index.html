@@ -56,29 +56,40 @@
       <div class="dashboard-grid">
         <section class="panel" id="sectionA" aria-labelledby="sectionATitle">
           <h2 id="sectionATitle" class="section-title">Add / Update Price</h2>
-          <p class="section-subtitle">Save a supplier quote for a product. Existing companies are updated automatically.</p>
 
           <form id="priceForm" class="price-form">
             <label>
+              Category
+              <select id="productCategory" required>
+                <option value="" selected disabled>Select Category</option>
+                <option value="Lighting">Lighting</option>
+                <option value="Sockets">Sockets</option>
+                <option value="Circuit breakers">Circuit breakers</option>
+                <option value="Disconnecting switches">Disconnecting switches</option>
+                <option value="Lighting switches">Lighting switches</option>
+              </select>
+            </label>
+
+            <label>
               Product Name
-              <input id="productName" type="text" placeholder="Example: MCCB 100A" required />
+              <input id="productName" type="text" placeholder="e.g., Circuit Breaker 16A" required />
             </label>
 
             <label>
               Technical Description
-              <textarea id="productDescription" rows="4" placeholder="Example: 3-pole molded case circuit breaker, 100A, 25kA breaking capacity" required></textarea>
+              <textarea id="productDescription" rows="4" placeholder="e.g., 3-pole, 16A, 10kA" required></textarea>
             </label>
 
             <div class="form-row">
               <label>
                 Company Name
-                <input id="companyName" type="text" placeholder="Example: Schneider Electric" required />
+                <input id="companyName" type="text" placeholder="e.g., Schneider Electric" required />
               </label>
 
               <label>
                 Price
                 <div class="price-currency-row">
-                  <input id="productPrice" type="number" min="0" step="0.01" placeholder="Example: 1250.00" required />
+                  <input id="productPrice" type="number" min="0" step="0.01" placeholder="Enter numbers only" required />
                   <select id="productCurrency" aria-label="Currency">
                     <option value="EGP" selected>Egyptian Pound (EGP)</option>
                     <option value="USD">US Dollar (USD)</option>
@@ -126,6 +137,7 @@
                 <thead>
                   <tr>
                     <th>Company Name</th>
+                    <th>Category</th>
                     <th>Product Name</th>
                     <th>Technical Description</th>
                     <th>Price</th>
@@ -135,7 +147,7 @@
                 </thead>
                 <tbody id="comparisonTableBody">
                   <tr>
-                    <td colspan="6" class="empty-state">No search results yet.</td>
+                    <td colspan="7" class="empty-state">No search results yet.</td>
                   </tr>
                 </tbody>
               </table>

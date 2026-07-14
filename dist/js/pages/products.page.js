@@ -12,46 +12,74 @@ import { createCurrencySelect, formatPrice, normalizeCurrency } from '../utils/c
 
 const productsTableBody = document.getElementById('productsTableBody');
 const signOutButton = document.getElementById('signOutButton');
-const userEmail = document.getElementById('userEmail');
+const userEmail = document.getElementById('userEmail');
+
+const PRODUCT_CATEGORIES = [
+  'Lighting',
+  'Sockets',
+  'Circuit breakers',
+  'Disconnecting switches',
+  'Lighting switches',
+];
 
 function renderEmptyState(message) {
   productsTableBody.innerHTML = '';
   const emptyRow = document.createElement('tr');
   const emptyCell = document.createElement('td');
-  emptyCell.colSpan = 6;
+  emptyCell.colSpan = 7;
   emptyCell.className = 'empty-state';
   emptyCell.textContent = message;
   emptyRow.appendChild(emptyCell);
   productsTableBody.appendChild(emptyRow);
 }
 
-function renderPriceView(priceCell, row) {
+function renderPriceView(priceCell, categoryCell, row) {
   priceCell.classList.remove('price-cell--editing');
   priceCell.innerHTML = '';
 
   const priceValue = document.createElement('span');
   priceValue.className = 'price-value';
-  priceValue.textContent = formatPrice(row.price, row.currency);
+  priceValue.textContent = formatPrice(row.price, row.currency).replace(`${row.currency} `, '');
+
+  const currencyBadge = document.createElement('span');
+  currencyBadge.className = 'currency-badge';
+  currencyBadge.textContent = row.currency;
 
   const editButton = document.createElement('button');
   editButton.type = 'button';
   editButton.className = 'btn-edit';
   editButton.textContent = 'Edit';
-  editButton.addEventListener('click', () => {
-    startInlineEdit(priceCell, row);
-  });
-
-  priceCell.appendChild(priceValue);
-  priceCell.appendChild(editButton);
-}
-
-function startInlineEdit(priceCell, row) {
+  editButton.addEventListener('click', () => {
+    startInlineEdit(priceCell, categoryCell, row);
+  });
+
+  const priceContent = document.createElement('div');
+  priceContent.className = 'price-cell-content';
+  priceContent.appendChild(priceValue);
+  priceContent.appendChild(currencyBadge);
+  priceContent.appendChild(editButton);
+  priceCell.appendChild(priceContent);
+}
+
+function startInlineEdit(priceCell, categoryCell, row) {
   if (priceCell.querySelector('.price-edit-input')) {
     return;
   }
 
-  priceCell.classList.add('price-cell--editing');
-  priceCell.innerHTML = '';
+  priceCell.classList.add('price-cell--editing');
+  priceCell.innerHTML = '';
+  categoryCell.innerHTML = '';
+
+  const categorySelect = document.createElement('select');
+  categorySelect.className = 'category-select--inline';
+  PRODUCT_CATEGORIES.forEach((category) => {
+    const option = document.createElement('option');
+    option.value = category;
+    option.textContent = category;
+    option.selected = category === row.category;
+    categorySelect.appendChild(option);
+  });
+  categoryCell.appendChild(categorySelect);
 
   const priceInput = document.createElement('input');
   priceInput.type = 'number';
@@ -86,13 +114,14 @@ function startInlineEdit(priceCell, row) {
         row.productName,
         row.description,
         row.companyName,
-        nextPrice,
-        currencySelect.value,
+        nextPrice,
+        currencySelect.value,
+        categorySelect.value,
       );
       await loadProducts();
     } catch (error) {
       console.error('[products] Failed to update price:', error);
-      renderPriceView(priceCell, row);
+      renderPriceView(priceCell, categoryCell, row);
     }
   });
 
@@ -101,7 +130,7 @@ function startInlineEdit(priceCell, row) {
   cancelButton.className = 'btn-cancel-inline';
   cancelButton.textContent = 'Cancel';
   cancelButton.addEventListener('click', () => {
-    renderPriceView(priceCell, row);
+    renderPriceView(priceCell, categoryCell, row);
   });
 
   actionGroup.appendChild(saveButton);
@@ -120,8 +149,9 @@ function flattenProductsToRows(products) {
 
     quotes.forEach((quote) => {
       rows.push({
-        companyName: quote.companyName || '—',
-        productName: product.name || '—',
+        companyName: quote.companyName || '—',
+        category: product.category || '—',
+        productName: product.name || '—',
         description: product.description || '—',
         price: Number(quote.price) || 0,
         currency: normalizeCurrency(quote.currency),
@@ -149,8 +179,12 @@ function renderProducts(products) {
     const tableRow = document.createElement('tr');
 
     const companyCell = document.createElement('td');
-    companyCell.dataset.label = 'Company Name';
-    companyCell.textContent = row.companyName;
+    companyCell.dataset.label = 'Company Name';
+    companyCell.textContent = row.companyName;
+
+    const categoryCell = document.createElement('td');
+    categoryCell.dataset.label = 'Category';
+    categoryCell.textContent = row.category;
 
     const nameCell = document.createElement('td');
     nameCell.dataset.label = 'Product Name';
@@ -164,7 +198,7 @@ function renderProducts(products) {
     const priceCell = document.createElement('td');
     priceCell.dataset.label = 'Price';
     priceCell.className = 'price-cell';
-    renderPriceView(priceCell, row);
+    renderPriceView(priceCell, categoryCell, row);
 
     const updatedCell = document.createElement('td');
     updatedCell.dataset.label = 'Last Updated';
@@ -198,7 +232,8 @@ function renderProducts(products) {
 
     actionsCell.appendChild(deleteButton);
 
-    tableRow.appendChild(companyCell);
+    tableRow.appendChild(companyCell);
+    tableRow.appendChild(categoryCell);
     tableRow.appendChild(nameCell);
     tableRow.appendChild(descriptionCell);
     tableRow.appendChild(priceCell);

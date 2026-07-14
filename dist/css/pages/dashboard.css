@@ -9,10 +9,7 @@
 
 body {
   color: var(--color-text);
-  background:
-    radial-gradient(circle at top left, rgba(15, 118, 110, 0.12), transparent 28%),
-    radial-gradient(circle at top right, rgba(14, 165, 161, 0.08), transparent 24%),
-    var(--color-bg);
+  background: #f8fafc;
   min-height: 100vh;
 }
 
@@ -147,6 +144,11 @@ button.is-loading {
   gap: 16px;
 }
 
+.price-form,
+.price-form .form-row {
+  gap: 12px;
+}
+
 .dashboard {
   max-width: 1240px;
   margin: 0 auto;
@@ -192,12 +194,11 @@ button.is-loading {
 }
 
 .panel {
-  background: rgba(255, 255, 255, 0.92);
+  background: #ffffff;
   border: 1px solid rgba(219, 228, 238, 0.9);
   border-radius: 24px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
   padding: clamp(20px, 3vw, 28px);
-  backdrop-filter: blur(10px);
 }
 
 .panel-wide {
@@ -247,7 +248,7 @@ select {
   border-radius: 14px;
   padding: 12px 14px;
   background: var(--color-surface);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: all 0.2s ease-in-out;
 }
 
 textarea {
@@ -258,8 +259,8 @@ textarea {
 input:focus,
 textarea:focus,
 select:focus {
-  border-color: rgba(15, 118, 110, 0.7);
-  box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.12);
+  border-color: #0ea5a1;
+  box-shadow: 0 0 0 4px rgba(14, 165, 161, 0.15);
   outline: none;
 }
 
@@ -284,6 +285,14 @@ select:focus {
   font-size: 0.88rem;
 }
 
+.category-select--inline {
+  min-width: 180px;
+  padding: 8px 10px;
+  border-color: rgba(14, 165, 161, 0.55);
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
 #searchInput {
   font-size: 1.05rem;
   padding: 14px 16px;
@@ -302,11 +311,12 @@ button {
   padding: 12px 18px;
   font-weight: 700;
   cursor: pointer;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+  transition: all 0.2s ease-in-out;
 }
 
-button:hover {
+button:hover:not(:disabled) {
   transform: translateY(-1px);
+  box-shadow: 0 6px 14px -6px rgba(15, 23, 42, 0.28);
 }
 
 .primary {
@@ -386,8 +396,8 @@ table {
   border: 1px solid var(--color-border);
   border-radius: 18px;
   overflow: hidden;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
+  background: #ffffff;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
 }
 
 th,
@@ -395,7 +405,7 @@ td {
   padding: 14px 16px;
   border-bottom: 1px solid rgba(219, 228, 238, 0.7);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 th {
@@ -410,18 +420,40 @@ tr:last-child td {
   border-bottom: 0;
 }
 
+tbody tr {
+  transition: background-color 0.2s ease-in-out;
+}
+
+tbody tr:hover {
+  background: rgba(14, 165, 161, 0.045);
+}
+
 .price-cell {
   font-weight: var(--font-weight-bold);
   color: var(--color-primary-dark);
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  min-width: 220px;
 }
 
-.price-cell--editing {
+.price-cell-content {
+  display: inline-flex;
   align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.currency-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 0.75rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+}
+
+.currency-badge {
+  color: #0f766e;
+  background: rgba(14, 165, 161, 0.12);
 }
 
 .price-edit-input {
@@ -528,7 +560,7 @@ tr:last-child td {
   }
 
   .price-cell {
-    display: block;
+    min-width: 0;
   }
 
   .edit-action-group {

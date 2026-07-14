@@ -17,6 +17,7 @@
  * @typedef {Object} Product
  * @property {string} id
  * @property {string} name
+ * @property {string=} category
  * @property {string} description
  * @property {Array<ProductQuote>} quotes
  * @property {import('firebase/firestore').Timestamp|string|Date=} createdAt
@@ -27,6 +28,7 @@
  * @typedef {Object} ComparisonRow
  * @property {string} companyName
  * @property {string} productName
+ * @property {string} category
  * @property {string} description
  * @property {number} price
  * @property {'EGP'|'USD'|'SAR'} currency

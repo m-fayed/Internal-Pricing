@@ -29,6 +29,7 @@ const userEmail = document.getElementById('userEmail');
 const signOutButton = document.getElementById('signOutButton');
 
 const priceForm = document.getElementById('priceForm');
+const productCategoryInput = document.getElementById('productCategory');
 const productNameInput = document.getElementById('productName');
 const productDescriptionInput = document.getElementById('productDescription');
 const companyNameInput = document.getElementById('companyName');
@@ -94,6 +95,7 @@ function flattenProductsToRows(products) {
     quotes.forEach((quote) => {
       rows.push({
         companyName: quote.companyName || '—',
+        category: product.category || '—',
         productName: product.name || '—',
         description: product.description || '—',
         price: Number(quote.price) || 0,
@@ -116,7 +118,7 @@ function renderEmptyState(tableBody, message) {
   tableBody.innerHTML = '';
   const emptyRow = document.createElement('tr');
   const emptyCell = document.createElement('td');
-  emptyCell.colSpan = 6;
+  emptyCell.colSpan = 7;
   emptyCell.className = 'empty-state';
   emptyCell.textContent = message;
   emptyRow.appendChild(emptyCell);
@@ -133,22 +135,32 @@ function renderPriceView(priceCell, row) {
 
   const priceValue = document.createElement('span');
   priceValue.className = 'price-value';
-  priceValue.textContent = formatPrice(row.price, row.currency);
+  priceValue.textContent = formatPrice(row.price, row.currency).replace(`${row.currency} `, '');
 
-  priceCell.appendChild(priceValue);
+  const currencyBadge = document.createElement('span');
+  currencyBadge.className = 'currency-badge';
+  currencyBadge.textContent = row.currency;
+
+  const priceContent = document.createElement('div');
+  priceContent.className = 'price-cell-content';
+  priceContent.appendChild(priceValue);
+  priceContent.appendChild(currencyBadge);
+  priceCell.appendChild(priceContent);
 }
 
 /**
  * @param {HTMLElement} priceCell
+ * @param {HTMLElement} actionsCell
  * @param {import('../shared/types.js').ComparisonRow} row
  */
-function startInlineEdit(priceCell, row) {
+function startInlineEdit(priceCell, actionsCell, row) {
   if (priceCell.querySelector('.price-edit-input')) {
     return;
   }
 
   priceCell.classList.add('price-cell--editing');
   priceCell.innerHTML = '';
+  actionsCell.innerHTML = '';
 
   const priceInput = document.createElement('input');
   priceInput.type = 'number';
@@ -194,6 +206,7 @@ function startInlineEdit(priceCell, row) {
       console.error('[dashboard] Failed to update price:', error);
       setStatus(formStatus, error.message || 'Failed to update price.', 'error');
       renderPriceView(priceCell, row);
+      renderActionsView(actionsCell, priceCell, row);
     }
   });
 
@@ -203,14 +216,54 @@ function startInlineEdit(priceCell, row) {
   cancelButton.textContent = 'Cancel';
   cancelButton.addEventListener('click', () => {
     renderPriceView(priceCell, row);
+    renderActionsView(actionsCell, priceCell, row);
   });
 
   actionGroup.appendChild(saveButton);
   actionGroup.appendChild(cancelButton);
   priceCell.appendChild(editFields);
-  priceCell.appendChild(actionGroup);
+  actionsCell.appendChild(actionGroup);
   priceInput.focus();
   priceInput.select();
+}
+
+function renderActionsView(actionsCell, priceCell, row) {
+  actionsCell.innerHTML = '';
+
+  const editButton = document.createElement('button');
+  editButton.type = 'button';
+  editButton.className = 'btn-edit';
+  editButton.textContent = 'Edit';
+  editButton.addEventListener('click', () => {
+    startInlineEdit(priceCell, actionsCell, row);
+  });
+
+  const deleteButton = document.createElement('button');
+  deleteButton.type = 'button';
+  deleteButton.className = 'btn-delete';
+  deleteButton.textContent = 'Delete';
+  deleteButton.addEventListener('click', async () => {
+    if (deleteButton.disabled || !confirm('هل أنت متأكد من حذف سعر هذه الشركة؟')) {
+      return;
+    }
+
+    deleteButton.disabled = true;
+    deleteButton.textContent = 'Deleting...';
+
+    try {
+      await deleteQuoteFromProduct(row.productName, row.description, row.quote);
+      await refreshProducts();
+      setStatus(formStatus, 'Quote deleted successfully.', 'success');
+    } catch (error) {
+      console.error('[dashboard] Failed to delete quote:', error);
+      setStatus(formStatus, error.message || 'Failed to delete quote.', 'error');
+      deleteButton.disabled = false;
+      deleteButton.textContent = 'Delete';
+    }
+  });
+
+  actionsCell.appendChild(editButton);
+  actionsCell.appendChild(deleteButton);
 }
 
 /**
@@ -238,6 +291,10 @@ function renderRows(tableBody, rows) {
     companyCell.dataset.label = 'Company Name';
     companyCell.textContent = row.companyName;
 
+    const categoryCell = document.createElement('td');
+    categoryCell.dataset.label = 'Category';
+    categoryCell.textContent = row.category;
+
     const nameCell = document.createElement('td');
     nameCell.dataset.label = 'Product Name';
     nameCell.textContent = row.productName;
@@ -260,37 +317,10 @@ function renderRows(tableBody, rows) {
     actionsCell.dataset.label = 'Actions';
     actionsCell.className = 'actions-cell';
 
-    const deleteButton = document.createElement('button');
-    deleteButton.type = 'button';
-    deleteButton.className = 'btn-delete';
-    deleteButton.textContent = 'Delete';
-    deleteButton.addEventListener('click', async () => {
-      if (deleteButton.disabled) {
-        return;
-      }
-
-      if (!confirm('هل أنت متأكد من حذف سعر هذه الشركة؟')) {
-        return;
-      }
-
-      deleteButton.disabled = true;
-      deleteButton.textContent = 'Deleting...';
-
-      try {
-        await deleteQuoteFromProduct(row.productName, row.description, row.quote);
-        await refreshProducts();
-        setStatus(formStatus, 'Quote deleted successfully.', 'success');
-      } catch (error) {
-        console.error('[dashboard] Failed to delete quote:', error);
-        setStatus(formStatus, error.message || 'Failed to delete quote.', 'error');
-        deleteButton.disabled = false;
-        deleteButton.textContent = 'Delete';
-      }
-    });
-
-    actionsCell.appendChild(deleteButton);
+    renderActionsView(actionsCell, priceCell, row);
 
     tableRow.appendChild(companyCell);
+    tableRow.appendChild(categoryCell);
     tableRow.appendChild(nameCell);
     tableRow.appendChild(descriptionCell);
     tableRow.appendChild(priceCell);
@@ -441,12 +471,13 @@ priceForm.addEventListener('submit', async (event) => {
   }
 
   const productName = productNameInput.value.trim();
+  const category = productCategoryInput.value;
   const description = productDescriptionInput.value.trim();
   const companyName = companyNameInput.value.trim();
   const price = Number(productPriceInput.value);
   const currency = productCurrencySelect.value;
 
-  if (!productName || !description || !companyName || Number.isNaN(price)) {
+  if (!category || !productName || !description || !companyName || Number.isNaN(price)) {
     setStatus(formStatus, 'Please complete all fields with a valid price.', 'error');
     return;
   }
@@ -455,7 +486,7 @@ priceForm.addEventListener('submit', async (event) => {
     setSavingState(true);
     setStatus(formStatus, 'Saving price...', 'loading');
 
-    await saveOrUpdateProductPrice(productName, description, companyName, price, currency);
+    await saveOrUpdateProductPrice(productName, description, companyName, price, currency, category);
     await refreshProducts();
 
     setStatus(formStatus, 'Price saved successfully.', 'success');

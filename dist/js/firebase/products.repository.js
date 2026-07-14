@@ -65,17 +65,19 @@ function upsertQuote(quotes, companyName, price, currency) {
  * @param {string} companyName
  * @param {number} price
  * @param {string} [currency]
+ * @param {string} category
  * @returns {Promise<string>} Firestore document id
  */
-export async function saveOrUpdateProductPrice(productName, description, companyName, price, currency) {
+export async function saveOrUpdateProductPrice(productName, description, companyName, price, currency, category) {
   const trimmedName = productName.trim();
   const trimmedDescription = description.trim();
   const trimmedCompany = companyName.trim();
   const numericPrice = Number(price);
   const normalizedCurrency = normalizeCurrency(currency);
+  const trimmedCategory = String(category || '').trim();
 
-  if (!trimmedName || !trimmedDescription || !trimmedCompany || Number.isNaN(numericPrice)) {
-    throw new Error('Product name, description, company name, and price are required.');
+  if (!trimmedName || !trimmedDescription || !trimmedCompany || !trimmedCategory || Number.isNaN(numericPrice)) {
+    throw new Error('Product name, description, company name, category, and price are required.');
   }
 
   const normalizedName = normalizeText(trimmedName);
@@ -93,6 +95,7 @@ export async function saveOrUpdateProductPrice(productName, description, company
 
     await updateDocument(COLLECTIONS.PRODUCTS, existingProduct.id, {
       name: trimmedName,
+      category: trimmedCategory,
       description: trimmedDescription,
       quotes,
       updatedAt: serverTimestamp(),
@@ -103,6 +106,7 @@ export async function saveOrUpdateProductPrice(productName, description, company
 
   return addDocument(COLLECTIONS.PRODUCTS, {
     name: trimmedName,
+    category: trimmedCategory,
     description: trimmedDescription,
     quotes: upsertQuote([], trimmedCompany, numericPrice, normalizedCurrency),
     createdAt: serverTimestamp(),
@@ -196,13 +200,15 @@ export async function deleteQuoteFromProduct(productName, description, quoteToDe
  * @param {string} companyName
  * @param {number} newPrice
  * @param {string} [currency]
+ * @param {string} [category]
  * @returns {Promise<void>}
  */
-export async function updateQuotePrice(productName, description, companyName, newPrice, currency) {
+export async function updateQuotePrice(productName, description, companyName, newPrice, currency, category) {
   const trimmedName = productName.trim();
   const trimmedDescription = description.trim();
   const trimmedCompany = companyName.trim();
   const numericPrice = Number(newPrice);
+  const trimmedCategory = String(category || '').trim();
 
   if (!trimmedName || !trimmedDescription || !trimmedCompany || Number.isNaN(numericPrice)) {
     throw new Error('Product name, description, company name, and price are required.');
@@ -242,6 +248,7 @@ export async function updateQuotePrice(productName, description, companyName, ne
 
   await updateDocument(COLLECTIONS.PRODUCTS, existingProduct.id, {
     quotes: nextQuotes,
-    updatedAt: new Date(),
+    ...(trimmedCategory ? { category: trimmedCategory } : {}),
+    updatedAt: serverTimestamp(),
   });
 }
